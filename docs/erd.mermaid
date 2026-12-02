@@ -12,8 +12,8 @@ erDiagram
         VARCHAR_50 username UK
         VARCHAR_255 password_hash
         VARCHAR_100 nama_lengkap
-        VARCHAR_10 role "nasabah|teller|cs|admin"
-        VARCHAR_10 status "aktif|nonaktif"
+        ENUM role "nasabah|teller|cs|admin"
+        ENUM status "aktif|nonaktif"
     }
     nasabah {
         INT id_nasabah PK
@@ -26,15 +26,15 @@ erDiagram
     rekening {
         CHAR_10 no_rekening PK
         INT id_nasabah FK
-        VARCHAR_10 jenis "tabungan|giro"
+        ENUM jenis "tabungan|giro"
         BIGINT saldo "CHECK >= 0"
-        VARCHAR_10 status "aktif|diblokir"
+        ENUM status "aktif|diblokir"
         DATE tanggal_buka
     }
     transaksi {
         INT id_transaksi PK
         CHAR_10 no_rekening FK
-        VARCHAR_20 jenis "setor|tarik|transfer_keluar|transfer_masuk"
+        ENUM jenis "setor|tarik|transfer_keluar|transfer_masuk"
         BIGINT jumlah "CHECK > 0"
         CHAR_10 rekening_lawan "NULL, bukan FK"
         INT id_petugas FK "NULL"
@@ -48,7 +48,7 @@ erDiagram
         VARCHAR_150 judul
         TEXT isi
         TEXT tanggapan "NULL"
-        VARCHAR_10 status "baru|diproses|selesai"
+        ENUM status "baru|diproses|selesai"
         DATE tanggal
     }
     log_aktivitas {
