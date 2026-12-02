@@ -14,7 +14,7 @@ CREATE TABLE users (
     username       VARCHAR(50)  NOT NULL UNIQUE,
     password_hash  VARCHAR(255) NOT NULL,
     nama_lengkap   VARCHAR(100) NOT NULL,
-    role           ENUM('nasabah', 'teller', 'cs', 'admin') NOT NULL,
+    role           ENUM('nasabah', 'cs', 'admin') NOT NULL,
     status         ENUM('aktif', 'nonaktif') NOT NULL DEFAULT 'aktif'
 ) ENGINE=InnoDB;
 
@@ -43,7 +43,7 @@ CREATE TABLE rekening (
 CREATE TABLE transaksi (
     id_transaksi    INT AUTO_INCREMENT PRIMARY KEY,
     no_rekening     CHAR(10) NOT NULL,
-    jenis           ENUM('setor', 'tarik', 'transfer_keluar', 'transfer_masuk') NOT NULL,
+    jenis           ENUM('saldo_awal', 'transfer_keluar', 'transfer_masuk') NOT NULL,
     jumlah          BIGINT NOT NULL,
     rekening_lawan  CHAR(10) NULL,
     id_petugas      INT NULL,
@@ -56,19 +56,6 @@ CREATE TABLE transaksi (
         CHECK (rekening_lawan IS NULL OR rekening_lawan <> no_rekening),
     CONSTRAINT fk_transaksi_rekening FOREIGN KEY (no_rekening) REFERENCES rekening (no_rekening),
     CONSTRAINT fk_transaksi_petugas  FOREIGN KEY (id_petugas)  REFERENCES users (id_user)
-) ENGINE=InnoDB;
-
-CREATE TABLE pengaduan (
-    id_pengaduan  INT AUTO_INCREMENT PRIMARY KEY,
-    id_nasabah    INT NOT NULL,
-    id_cs         INT NULL,
-    judul         VARCHAR(150) NOT NULL,
-    isi           TEXT NOT NULL,
-    tanggapan     TEXT NULL,
-    status        ENUM('baru', 'diproses', 'selesai') NOT NULL DEFAULT 'baru',
-    tanggal       DATE NOT NULL DEFAULT (CURDATE()),
-    CONSTRAINT fk_pengaduan_nasabah FOREIGN KEY (id_nasabah) REFERENCES nasabah (id_nasabah),
-    CONSTRAINT fk_pengaduan_cs      FOREIGN KEY (id_cs)      REFERENCES users (id_user)
 ) ENGINE=InnoDB;
 
 CREATE TABLE log_aktivitas (
