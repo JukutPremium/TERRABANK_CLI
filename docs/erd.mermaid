@@ -1,0 +1,59 @@
+erDiagram
+    users ||--o| nasabah : "punya profil"
+    nasabah ||--o{ rekening : "memiliki"
+    rekening ||--o{ transaksi : "mencatat"
+    nasabah ||--o{ pengaduan : "mengirim"
+    users ||--o{ transaksi : "melayani (id_petugas)"
+    users ||--o{ pengaduan : "menanggapi (id_cs)"
+    users ||--o{ log_aktivitas : "melakukan"
+
+    users {
+        INT id_user PK
+        VARCHAR_50 username UK
+        VARCHAR_255 password_hash
+        VARCHAR_100 nama_lengkap
+        VARCHAR_10 role "nasabah|teller|cs|admin"
+        VARCHAR_10 status "aktif|nonaktif"
+    }
+    nasabah {
+        INT id_nasabah PK
+        INT id_user FK,UK
+        CHAR_16 nik UK "CHECK 16 digit angka"
+        VARCHAR_20 no_hp
+        VARCHAR_255 alamat
+        DATE tanggal_daftar
+    }
+    rekening {
+        CHAR_10 no_rekening PK
+        INT id_nasabah FK
+        VARCHAR_10 jenis "tabungan|giro"
+        BIGINT saldo "CHECK >= 0"
+        VARCHAR_10 status "aktif|diblokir"
+        DATE tanggal_buka
+    }
+    transaksi {
+        INT id_transaksi PK
+        CHAR_10 no_rekening FK
+        VARCHAR_20 jenis "setor|tarik|transfer_keluar|transfer_masuk"
+        BIGINT jumlah "CHECK > 0"
+        CHAR_10 rekening_lawan "NULL, bukan FK"
+        INT id_petugas FK "NULL"
+        VARCHAR_255 keterangan "NULL"
+        DATETIME waktu
+    }
+    pengaduan {
+        INT id_pengaduan PK
+        INT id_nasabah FK
+        INT id_cs FK "NULL"
+        VARCHAR_150 judul
+        TEXT isi
+        TEXT tanggapan "NULL"
+        VARCHAR_10 status "baru|diproses|selesai"
+        DATE tanggal
+    }
+    log_aktivitas {
+        INT id_log PK
+        INT id_user FK
+        VARCHAR_255 aktivitas
+        DATETIME waktu
+    }
