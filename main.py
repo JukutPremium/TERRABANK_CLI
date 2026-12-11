@@ -4,7 +4,7 @@ from rich.panel import Panel
 from rich.prompt import Prompt
 
 import auth
-import db
+from database.koneksi import catatan_log
 
 console = Console()
 
@@ -49,7 +49,7 @@ def menu_sementara(user):
         if pilihan == "1":
             console.print("[yellow] Fitur menu belum di isi.[/]")
         elif pilihan == "9":
-            db.catat_log(user["id_user"], "logout dari sistem")
+            catatan_log.catat_log(user["id_user"], "logout dari sistem")
             console.print("[green] Berhasil logout[/]")
             return "logout"
         else:
@@ -60,7 +60,7 @@ def main():
     while True:
         try:
             user = halaman_login()
-            db.catat_log(user["id_user"], f"login sebagai {user['role']}")
+            catatan_log.catat_log(user["id_user"], f"login sebagai {user['role']}")
             if user["role"] == "nasabah":
                 aksi = menu_sementara(user)
             elif user["role"] == "cs":
