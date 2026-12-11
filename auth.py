@@ -1,6 +1,6 @@
 import hashlib
 
-import db
+from database import auth_db
 
 
 def hash_password(password):
@@ -8,7 +8,7 @@ def hash_password(password):
 
 
 def cek_login(username, password):
-    user = db.cari_username(username)
+    user = auth_db.cari_username(username)
     if user is None:
         return None
     if user["password_hash"] != hash_password(password):

@@ -1,3 +1,5 @@
+from role import menu_admin, menu_cs, menu_nasabah
+from database.koneksi import catat_log
 from rich.console import Console
 from rich.markup import escape
 from rich.panel import Panel
@@ -6,8 +8,7 @@ from rich.align import Align
 from rich.text import Text
 
 import auth
-import db
-from role import menu_admin, menu_cs, menu_nasabah
+
 
 console = Console()
 
@@ -71,36 +72,68 @@ def halaman_login():
 def main():
     while True:
         try:
+            # 1. Memanggil halaman login
             user = halaman_login()
+
+            # 2. Mengambil role pengguna
             role = str(user["role"]).lower()
 
+            # 3. Mencari halaman berdasarkan role
             halaman = HALAMAN_ROLE.get(role)
+
+            # 4. Memeriksa apakah role dikenali
             if halaman is None:
                 console.print(
                     f"[bold red]Role tidak dikenali:[/] {escape(role)}"
                 )
-                Prompt.ask("[dim]Tekan Enter untuk kembali ke login[/]", default="")
+                Prompt.ask(
+                    "[dim]Tekan Enter untuk kembali ke login[/]",
+                    default=""
+                )
                 continue
 
-            db.catat_log(user["id_user"], f"login sebagai {role}")
+            # 5. Mencatat aktivitas login
+            catat_log(
+                user["id_user"],
+                f"Login sebagai {role}"
+            )
 
-            # Setiap halaman mengembalikan "logout" atau "keluar"
+            # 6. Menjalankan halaman sesuai role
             aksi = halaman(user)
 
+            # 7. Jika pengguna memilih logout
             if aksi == "logout":
-                db.catat_log(user["id_user"], "logout dari sistem")
-                console.print("[green]Berhasil logout[/]")
-                continue  # kembali ke halaman login
+                catat_log(
+                    user["id_user"],
+                    "Logout dari sistem"
+                )
 
-            console.print("Sampai jumpa!")
-            break
+                console.print("[green]Berhasil logout[/]")
+                continue
+
+            # 8. Jika pengguna memilih keluar
+            elif aksi == "keluar":
+                catat_log(
+                    user["id_user"],
+                    "Keluar dari aplikasi"
+                )
+
+                console.print("Sampai jumpa!")
+                break
 
         except KeyboardInterrupt:
             console.print("\nSampai jumpa!")
             break
+
         except Exception as e:
-            console.print(f"[bold red]Terjadi kesalahan:[/] {escape(str(e))}")
-            Prompt.ask("[dim]Tekan Enter untuk kembali ke login[/]", default="")
+            console.print(
+                f"[bold red]Terjadi kesalahan:[/] {escape(str(e))}"
+            )
+            Prompt.ask(
+                "[dim]Tekan Enter untuk kembali ke login[/]",
+                default=""
+            )
+
 
 
 if __name__ == "__main__":
