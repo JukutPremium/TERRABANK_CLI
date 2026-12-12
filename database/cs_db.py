@@ -58,7 +58,7 @@ def ubah_nasabah(id_nasabah, nama_lengkap, no_hp, alamat):
         cur = conn.cursor()
 
         cur.execute(
-            "UPDATE nasabah SET no_hp = $s, alamat = %s WHERE id_nasabah = %s",
+            "UPDATE nasabah SET no_hp = %s, alamat = %s WHERE id_nasabah = %s",
             (no_hp, alamat, id_nasabah),
         )
         cur.execute(
@@ -66,7 +66,7 @@ def ubah_nasabah(id_nasabah, nama_lengkap, no_hp, alamat):
             UPDATE users u 
             JOIN nasabah n ON n.id_user = u.id_user 
             SET u.nama_lengkap = %s 
-            WHERE n.id_nasabah = s%    
+            WHERE n.id_nasabah = %s    
             """,
             (nama_lengkap, id_nasabah),
         )
