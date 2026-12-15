@@ -1,3 +1,5 @@
+from mysql.connector import DatabaseError, IntegrityError
+
 from database.koneksi import getconnection
 
 
@@ -103,10 +105,24 @@ def buka_rekening(no_rekening, id_nasabah, jenis, saldo_awal, id_petugas):
     if saldo_awal < 0:
         raise ValueError("saldo tidak boleh negatif.")
 
+    pesan_batas = (
+        f"Nasabah sudah memiliki rekening {jenis} yang aktif. "
+        "Maksimal 1 tabungan dan 1 giro aktif per nasabah."
+    )
+
     conn = getconnection()
     try:
         conn.start_transaction()
         cur = conn.cursor()
+
+        # cek dulu, nasabah udah punya rekening aktif dengan jenis ini belum
+        cur.execute(
+            "SELECT COUNT(*) FROM rekening "
+            "WHERE id_nasabah = %s AND jenis = %s AND status = 'aktif'",
+            (id_nasabah, jenis),
+        )
+        if cur.fetchone()[0] > 0:
+            raise ValueError(pesan_batas)
 
         cur.execute(
             "INSERT INTO rekening (no_rekening, id_nasabah, jenis, saldo, status) "
@@ -121,6 +137,12 @@ def buka_rekening(no_rekening, id_nasabah, jenis, saldo_awal, id_petugas):
                 (no_rekening, saldo_awal, id_petugas),
             )
         conn.commit()
+    except IntegrityError as e:
+        conn.rollback()
+        # pengaman kalau 2 proses buka rekening barengan
+        if "uq_nasabah_rekening_aktif" in str(e):
+            raise ValueError(pesan_batas)
+        raise
     except Exception:
         conn.rollback()
         raise
@@ -131,8 +153,10 @@ def buka_rekening(no_rekening, id_nasabah, jenis, saldo_awal, id_petugas):
 def ubah_status_rekening(no_rekening, status_baru):
     if status_baru not in ("aktif", "diblokir"):
         raise ValueError("Status harus 'aktif' atau 'diblokir'.")
+
     conn = getconnection()
     try:
+        conn.start_transaction()
         cur = conn.cursor()
         cur.execute(
             "UPDATE rekening SET status = %s WHERE no_rekening = %s",
@@ -140,6 +164,20 @@ def ubah_status_rekening(no_rekening, status_baru):
         )
         conn.commit()
         return cur.rowcount
+    except DatabaseError as e:
+        conn.rollback()
+        # 1644 = error dari SIGNAL di trigger (blokir permanen)
+        if e.errno == 1644:
+            raise ValueError(e.msg)
+        # unique key: sudah ada rekening aktif lain dengan jenis yang sama
+        if isinstance(e, IntegrityError) and "uq_nasabah_rekening_aktif" in str(e):
+            raise ValueError(
+                "Nasabah sudah memiliki rekening aktif dengan jenis yang sama."
+            )
+        raise
+    except Exception:
+        conn.rollback()
+        raise
     finally:
         conn.close()
 
