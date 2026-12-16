@@ -310,3 +310,63 @@ def laporan_transaksi_harian(tanggal=None):
         return cur.fetchall()
     finally:
         conn.close()
+
+
+# pengaduan nasabah
+def daftar_pengaduan(status=None):
+    conn = getconnection()
+    try:
+        cur = conn.cursor(dictionary=True)
+        if status:
+            cur.execute(
+                """
+                SELECT p.id_pengaduan, p.no_rekening, u.nama_lengkap AS nasabah,
+                    p.alasan, p.status, p.tanggapan, p.waktu_ajuan, p.waktu_tanggapan
+                FROM pengaduan p
+                JOIN nasabah n ON n.id_nasabah = p.id_nasabah
+                JOIN users u ON u.id_user = n.id_user
+                WHERE p.status = %s
+                ORDER BY p.waktu_ajuan DESC
+                """,
+                (status,),
+            )
+        else:
+            cur.execute(
+                """
+                SELECT p.id_pengaduan, p.no_rekening, u.nama_lengkap AS nasabah,
+                    p.alasan, p.status, p.tanggapan, p.waktu_ajuan, p.waktu_tanggapan
+                FROM pengaduan p
+                JOIN nasabah n ON n.id_nasabah = p.id_nasabah
+                JOIN users u ON u.id_user = n.id_user
+                ORDER BY p.waktu_ajuan DESC
+                """
+            )
+        return cur.fetchall()
+    finally:
+        conn.close()
+
+
+def tanggapi_pengaduan(id_pengaduan, status_baru, tanggapan, id_petugas):
+    if status_baru not in ("disetujui", "ditolak"):
+        raise ValueError("Status keputusan harus 'disetujui' atau 'ditolak'.")
+    if not tanggapan.strip():
+        raise ValueError("Tanggapan tidak boleh kosong.")
+
+    conn = getconnection()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            """
+            UPDATE pengaduan
+            SET status = %s,
+                tanggapan = %s,
+                id_petugas = %s,
+                waktu_tanggapan = NOW()
+            WHERE id_pengaduan = %s AND status = 'menunggu'
+            """,
+            (status_baru, tanggapan.strip(), id_petugas, id_pengaduan),
+        )
+        conn.commit()
+        return cur.rowcount
+    finally:
+        conn.close()
