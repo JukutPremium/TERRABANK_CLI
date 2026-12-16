@@ -108,7 +108,7 @@ def laporan_transaksi_per_jenis():
         conn.close()
 
 
-def laporan_saldo_per_nasabah():
+def laporan_saldo_per_nasabah(min_saldo=0):
     conn = getconnection()
     try:
         cur = conn.cursor(dictionary=True)
@@ -122,8 +122,10 @@ def laporan_saldo_per_nasabah():
             JOIN users u ON u.id_user = n.id_user
             LEFT JOIN rekening r ON r.id_nasabah = n.id_nasabah
             GROUP BY n.id_nasabah, u.nama_lengkap
+            HAVING COALESCE(SUM(r.saldo), 0) => %s
             ORDER BY total_saldo DESC
             """
+            (min_saldo,),
         )
         return cur.fetchall()
     finally:
