@@ -7,7 +7,7 @@ from rich.prompt import Prompt
 from rich.align import Align
 from rich.text import Text
 
-import auth
+import keamanan
 
 
 console = Console()
@@ -54,7 +54,7 @@ def halaman_login():
             console.clear()
             continue
 
-        user = auth.cek_login(username, password)
+        user = keamanan.cek_login(username, password)
 
         if user is None:
             console.print("[bold red]Error:[/] username atau password salah")
@@ -72,16 +72,12 @@ def halaman_login():
 def main():
     while True:
         try:
-            # 1. Memanggil halaman login
             user = halaman_login()
 
-            # 2. Mengambil role pengguna
             role = str(user["role"]).lower()
 
-            # 3. Mencari halaman berdasarkan role
             halaman = HALAMAN_ROLE.get(role)
 
-            # 4. Memeriksa apakah role dikenali
             if halaman is None:
                 console.print(
                     f"[bold red]Role tidak dikenali:[/] {escape(role)}"
@@ -92,16 +88,13 @@ def main():
                 )
                 continue
 
-            # 5. Mencatat aktivitas login
             catat_log(
                 user["id_user"],
                 f"Login sebagai {role}"
             )
 
-            # 6. Menjalankan halaman sesuai role
             aksi = halaman(user)
 
-            # 7. Jika pengguna memilih logout
             if aksi == "logout":
                 catat_log(
                     user["id_user"],
@@ -111,7 +104,6 @@ def main():
                 console.print("[green]Berhasil logout[/]")
                 continue
 
-            # 8. Jika pengguna memilih keluar
             elif aksi == "keluar":
                 catat_log(
                     user["id_user"],
