@@ -16,7 +16,6 @@ from database.koneksi import catat_log
 
 console = Console()
 
-# Sesuaikan dengan isi ENUM kolom `jenis` di tabel rekening Anda.
 JENIS_REKENING = ["tabungan", "giro"]
 
 
