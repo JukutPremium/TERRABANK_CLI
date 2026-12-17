@@ -9,7 +9,7 @@ from rich.panel import Panel
 from rich.prompt import Prompt, Confirm
 from rich.table import Table
 
-from auth import hash_password
+from keamanan import hash_password
 from database import cs_db
 from database.koneksi import catat_log
 
