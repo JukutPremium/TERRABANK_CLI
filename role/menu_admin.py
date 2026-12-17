@@ -362,11 +362,25 @@ def total_transaksi_per_jenis():
 
 @aman
 def total_per_nasabah():
-    rows = admin_db.laporan_saldo_per_nasabah()
-    if not rows:
-        console.print("[yellow]Belum ada data nasabah.[/]")
+    teks = Prompt.ask(
+        "Saldo minimum per nasabah (Rp, kosong = semua)", default=""
+    ).strip().replace(".", "").replace(",", "")
+    if teks and not teks.isdigit():
+        console.print("[bold red]Saldo minimum harus berupa angka.[/]")
         return
-    t = Table(title="Total Saldo Per Nasabah", header_style="bold red")
+    min_saldo = int(teks) if teks else 0
+
+    rows = admin_db.laporan_saldo_per_nasabah(min_saldo)
+    if not rows:
+        if min_saldo:
+            console.print(f"[yellow]Tidak ada nasabah dengan total saldo minimal {rp(min_saldo)}.[/]")
+        else:
+            console.print("[yellow]Belum ada data nasabah.[/]")
+        return
+    judul = "Total Saldo Per Nasabah"
+    if min_saldo:
+        judul += f" (minimal {rp(min_saldo)})"
+    t = Table(title=judul, header_style="bold red")
     t.add_column("ID")
     t.add_column("Nama")
     t.add_column("Jumlah Rekening", justify="right")
