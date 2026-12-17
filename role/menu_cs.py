@@ -13,6 +13,7 @@ from auth import hash_password
 from database import cs_db
 from database.koneksi import catat_log
 
+
 console = Console()
 
 # Sesuaikan dengan isi ENUM kolom `jenis` di tabel rekening Anda.
@@ -409,19 +410,58 @@ def laporan_harian():
 
 
 # ============================================================
-# [6] TANGGAPI PENGADUAN (experimental)
+# [6] TANGGAPI PENGADUAN
 # ============================================================
-def tanggapi_pengaduan():
-    # cs_db belum punya fungsi untuk pengaduan, jadi masih placeholder.
-    console.print("[yellow]TODO:[/] Pengaduan belum terhubung ke database.")
+def tabel_pengaduan(rows):
+    t = Table(title="Pengaduan Menunggu Tanggapan", header_style="bold cyan")
+    for kolom in ("ID", "No. Rekening", "Nasabah", "Alasan", "Waktu Ajuan"):
+        t.add_column(kolom)
+    for r in rows:
+        t.add_row(
+            s(r["id_pengaduan"]), s(r["no_rekening"]), s(r["nasabah"]),
+            s(r["alasan"]), s(r["waktu_ajuan"]),
+        )
+    return t
+
+
+@aman
+def tanggapi_pengaduan(user):
+    console.print(Panel.fit("[bold]Tanggapi Pengaduan[/]", border_style="cyan"))
+    rows = cs_db.daftar_pengaduan("menunggu")
+    if not rows:
+        console.print("[yellow]Tidak ada pengaduan yang menunggu tanggapan.[/]")
+        return
+    console.print(tabel_pengaduan(rows))
+
     id_aduan = Prompt.ask("ID pengaduan yang ditanggapi (kosong = batal)", default="").strip()
     if not id_aduan:
         return
+    aduan = next((r for r in rows if str(r["id_pengaduan"]) == id_aduan), None)
+    if aduan is None:
+        console.print("[bold red]ID tidak ada dalam daftar pengaduan yang menunggu.[/]")
+        return
+
+    console.print(Panel(
+        f"Nasabah      : {s(aduan['nasabah'])}\n"
+        f"No. rekening : {s(aduan['no_rekening'])}\n"
+        f"Alasan       : {s(aduan['alasan'])}",
+        title=f"Pengaduan #{s(aduan['id_pengaduan'])}", border_style="yellow",
+    ))
+    keputusan = Prompt.ask("Keputusan", choices=["disetujui", "ditolak"])
     tanggapan = Prompt.ask("Isi tanggapan").strip()
     if not tanggapan:
         console.print("[bold red]Tanggapan tidak boleh kosong.[/]")
         return
-    console.print(f"[yellow]TODO:[/] Simpan tanggapan pengaduan {escape(id_aduan)}")
+    if not Confirm.ask(f"Kirim keputusan [bold]{keputusan}[/] untuk pengaduan #{s(id_aduan)}?"):
+        console.print("[dim]Dibatalkan.[/]")
+        return
+
+    diubah = cs_db.tanggapi_pengaduan(aduan["id_pengaduan"], keputusan, tanggapan, user["id_user"])
+    if diubah == 0:
+        console.print("[bold red]Pengaduan sudah ditanggapi atau tidak ditemukan.[/]")
+        return
+    catat(user, f"Menanggapi pengaduan #{aduan['id_pengaduan']} ({keputusan})")
+    console.print(f"[bold green]Tanggapan terkirim.[/] Pengaduan #{s(id_aduan)} kini berstatus {keputusan}.")
 
 
 # ============================================================
@@ -436,7 +476,7 @@ def halaman_cs(user):
         ("Cek Rekening Nasabah", lambda: (cek_rekening(), jeda()), ""),
         ("Transfer Atas Nama Nasabah", lambda: (transfer_atas_nama(user), jeda()), ""),
         ("Laporan Transaksi Harian", lambda: (laporan_harian(), jeda()), ""),
-        ("Tanggapi Pengaduan", lambda: (tanggapi_pengaduan(), jeda()), "experimental"),
+        ("Tanggapi Pengaduan", lambda: (tanggapi_pengaduan(user), jeda()), ""),
     ]
     pilihan_valid = [str(i) for i in range(len(opsi) + 1)]
     sapaan = f"Halo, [bold green]{escape(user['nama_lengkap'])}[/] (CS)"
