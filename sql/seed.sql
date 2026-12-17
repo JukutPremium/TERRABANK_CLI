@@ -88,4 +88,40 @@ INSERT INTO log_aktivitas(id_user, aktivitas, waktu) VALUES
 (3,  'Memblokir rekening 1000000011 atas permintaan nasabah',        '2026-02-08 16:00:00'),
 (1,  'Melihat laporan global seluruh rekening dan transaksi',        '2026-02-10 09:00:00');
 
+INSERT INTO pengaduan(
+  id_nasabah, no_rekening, alasan, status, 
+  id_petugas, tanggapan, waktu_ajuan, waktu_tanggapan
+) VALUES
+
+(9, '1000000011', 'Mohon buka blokir rekening tabungan, kartu ATM sudah ditemukan.',
+    'menunggu',  NULL, NULL, '2025-02-10 08:30:00', NULL),
+
+(1, '1000000001', 'Transfer ke 1000000003 tercatat ganda di catatan pribadi saya.',
+    'disetujui', 2, 'Mutasi sudah diperiksa, transaksi valid 1x dan saldo sesuai.',
+    '2025-02-05 11:00:00', '2025-02-05 13:15:00'),
+
+(3, '1000000005', 'Dana masuk dari 1000000002 belum muncul di notifikasi saya.',
+    'disetujui', 2, 'Dana sudah masuk ke rekening giro/tabungan pada 06 Feb 11:30.',
+    '2025-02-06 12:00:00', '2025-02-06 12:30:00'),
+
+(4, '1000000006', 'Mohon pengecekan limit transaksi harian rekening tabungan.',
+    'menunggu',  NULL, NULL, '2025-02-10 09:15:00', NULL),
+
+(5, '1000000007', 'Perubahan alamat domisili dan nomor HP terdaftar.',
+    'disetujui', 3, 'Data kontak nasabah sudah diperbarui oleh petugas CS.',
+    '2025-02-08 10:00:00', '2025-02-08 11:05:00'),
+
+(6, '1000000008', 'Rekening tidak bisa melakukan transfer di atas nominal tertentu.',
+    'menunggu',  NULL, NULL, '2025-02-10 10:40:00', NULL),
+
+(7, '1000000009', 'Permintaan cetak mutasi rekening bulan Januari 2025.',
+    'disetujui', 3, 'Rekap mutasi bulan Januari telah dikirimkan ke nasabah.',
+    '2025-02-09 09:00:00', '2025-02-09 10:30:00'),
+
+(8, '1000000010', 'Pengajuan penghapusan riwayat transaksi giro bulan lalu.',
+    'ditolak',   3, 'Riwayat transaksi resmi tidak dapat dihapus dari sistem.',
+    '2025-02-09 17:00:00', '2025-02-09 17:45:00'),
+
+(1,'1000000002', 'Kendala pengecekan saldo rekening giro pada menu utama.',
+    'menunggu',  NULL, NULL, '2025-02-10 11:20:00', NULL);
 
