@@ -6,7 +6,7 @@ from database.koneksi import getconnection
 def daftar_rekening_saya(id_user):
     conn = getconnection()
     try:
-        cur = conn.cursor(dictionery=True)
+        cur = conn.cursor(dictionary=True)
         cur.execute(
             """
             SELECT r.no_rekening, r.jenis, r.saldo, r.status, r.tanggal_buka
