@@ -9,13 +9,14 @@ from rich.panel import Panel
 from rich.prompt import Prompt, Confirm
 from rich.table import Table
 
-from keamanan import hash_password
+from keamanan  import hash_password
 from database import cs_db
 from database.koneksi import catat_log
 
 
 console = Console()
 
+# Sesuaikan dengan isi ENUM kolom `jenis` di tabel rekening Anda.
 JENIS_REKENING = ["tabungan", "giro"]
 
 
@@ -481,23 +482,8 @@ def halaman_cs(user):
     sapaan = f"Halo, [bold green]{escape(user['nama_lengkap'])}[/] (CS)"
 
     while True:
-        console.clear()
-        console.print(
-            Panel.fit(
-                f"Halo, [bold green]{escape(user['nama_lengkap'])}[/] (CS)\n\n"
-                "[1] Fitur Menu (segera diisi)\n"
-                "[9] Logout\n"
-                "[0] Keluar",
-                title="[bold]Menu CS[/]",
-                border_style="green",
-            )
-        )
-        pilihan = Prompt.ask("Pilih menu", choices=["1", "9", "0"])
-
-        if pilihan == "1":
-            console.print("[yellow]Fitur menu belum diisi.[/]")
-            Prompt.ask("[dim]Tekan Enter untuk kembali[/]", default="")
-        elif pilihan == "9":
+        tampilkan_menu("Menu CS", opsi, nol="Logout", sapaan=sapaan)
+        pilihan = Prompt.ask("Pilih menu", choices=pilihan_valid)
+        if pilihan == "0":
             return "logout"
-        else:
-            return "keluar"
+        opsi[int(pilihan) - 1][1]()
