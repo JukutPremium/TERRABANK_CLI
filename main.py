@@ -1,6 +1,6 @@
 from role import menu_admin, menu_cs, menu_nasabah
 from database.koneksi import catat_log
-from rich.console import Console
+from rich.console import Console, Group
 from rich.markup import escape
 from rich.panel import Panel
 from rich.prompt import Prompt
@@ -18,6 +18,49 @@ HALAMAN_ROLE = {
     "nasabah": menu_nasabah.halaman_nasabah,
 }
 
+BANNER_BESAR = r"""
+ _____ _____ ____  ____      _    ____    _    _   _ _  __
+|_   _| ____|  _ \|  _ \    / \  | __ )  / \  | \ | | |/ /
+  | | |  _| | |_) | |_) |  / _ \ |  _ \ / _ \ |  \| | ' /
+  | | | |___|  _ <|  _ <  / ___ \| |_) / ___ \| |\  | . \
+  |_| |_____|_| \_\_| \_\/_/   \_\____/_/   \_\_| \_|_|\_\
+"""
+
+BANNER_KECIL = r"""
+ _____ ___ ___ ___    _   ___   _   _  _ _  __
+|_   _| __| _ \ _ \  /_\ | _ ) /_\ | \| | |/ /
+  | | | _||   /   / / _ \| _ \/ _ \| .` | ' <
+  |_| |___|_|_\_|_\/_/ \_\___/_/ \_\_|\_|_|\_\
+"""
+
+WARNA_BANNER = ["bright_yellow"]
+
+
+def buat_banner():
+    lebar = console.width
+    if lebar >= 74:
+        seni = BANNER_BESAR
+    elif lebar >= 60:
+        seni = BANNER_KECIL
+    else:
+        seni = None  
+
+    logo = Text()
+    if seni:
+        for i, baris in enumerate(seni.strip("\n").splitlines()):
+            warna = WARNA_BANNER[i % len(WARNA_BANNER)]
+            logo.append(baris + "\n", style=f"bold {warna}")
+        logo.rstrip()
+    else:
+        logo.append("T E R R A B A N K", style="bold yellow")
+
+    return Group(
+        Align.center(logo),
+        Align.center(Text("Digital Banking System", style="dim")),
+        Text(""),
+        Align.center(Text("LOGIN SISTEM", style="bold green")),
+    )
+
 
 def halaman_login():
     while True:
@@ -25,16 +68,9 @@ def halaman_login():
 
         console.print(
             Panel(
-                Align.center(
-                    Text.from_markup(
-                        "[bold yellow]T E R R A B A N K[/]\n"
-                        "[dim]Digital Banking System[/]\n\n"
-                        "[bold green]LOGIN SISTEM[/]"
-                    ),
-                    vertical="middle",
-                ),
+                buat_banner(),
                 border_style="yellow",
-                padding=(2, 8),
+                padding=(1, 4),
             )
         )
 
