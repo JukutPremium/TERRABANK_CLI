@@ -8,8 +8,9 @@ from rich.prompt import Prompt, Confirm
 from rich.table import Table
 
 from keamanan import hash_password
-from database import admin_db, cs_db
+from database import admin_db
 from database.koneksi import catat_log
+from role import menu_cs
 
 console = Console()
 
@@ -18,7 +19,6 @@ console = Console()
 # HELPER UMUM
 # ============================================================
 def s(nilai):
-    """Ubah nilai apa pun jadi teks aman untuk markup Rich."""
     return escape("" if nilai is None else str(nilai))
 
 
@@ -27,7 +27,6 @@ def rp(nilai):
 
 
 def aman(fungsi):
-    """Tangkap error database/validasi supaya program tidak keluar sendiri."""
     @functools.wraps(fungsi)
     def bungkus(*args, **kwargs):
         try:
@@ -42,7 +41,6 @@ def aman(fungsi):
 
 
 def catat(user, aktivitas):
-    """Tulis ke log_aktivitas; kegagalan log tidak boleh menggagalkan aksi utama."""
     try:
         catat_log(user["id_user"], aktivitas)
     except Exception as e:
@@ -50,7 +48,6 @@ def catat(user, aktivitas):
 
 
 def cari_username(rows, username):
-    """Cari satu baris (dict) berdasarkan username, tidak peka huruf besar/kecil."""
     for r in rows:
         if str(r["username"]).lower() == username.lower():
             return r
@@ -70,7 +67,6 @@ def jeda():
 
 
 def tampilkan_menu(judul, opsi, warna="red", nol="Kembali", sapaan=""):
-    """Cetak panel menu. `opsi` = list of (label, fungsi, tag_opsional)."""
     baris = []
     for i, (label, _, tag) in enumerate(opsi, start=1):
         tambahan = f" [dim]#{tag}[/]" if tag else ""
@@ -82,9 +78,6 @@ def tampilkan_menu(judul, opsi, warna="red", nol="Kembali", sapaan=""):
 
 
 def jalankan_submenu(judul, opsi, jeda_setelah=True):
-    """Loop submenu generik. Berhenti saat pengguna memilih 0 (Kembali).
-
-    jeda_setelah=False dipakai bila isi opsi sendiri adalah submenu lain."""
     pilihan_valid = [str(i) for i in range(len(opsi) + 1)]
     while True:
         tampilkan_menu(judul, opsi)
@@ -99,7 +92,6 @@ def jalankan_submenu(judul, opsi, jeda_setelah=True):
 
 
 def input_password_baru(label="Password"):
-    """Minta password dua kali. Mengembalikan teks atau None bila tidak valid."""
     pw = Prompt.ask(label, password=True)
     if not pw:
         console.print("[bold red]Password wajib diisi.[/]")
@@ -130,122 +122,16 @@ def tabel_akun(rows, judul, dengan_role=False):
 # ============================================================
 # [1] FITUR OPERASIONAL CS
 # ============================================================
-def cari_nasabah_nik(nik):
-    """Cari satu nasabah dari daftar_nasabah() berdasarkan NIK."""
-    for n in cs_db.daftar_nasabah():
-        if str(n["nik"]) == nik:
-            return n
-    return None
-
-
-def tabel_nasabah(rows):
-    t = Table(title="Data Nasabah", header_style="bold red")
-    for kolom in ("ID", "Username", "Nama", "NIK", "No. HP", "Alamat", "Status", "Tgl Daftar"):
-        t.add_column(kolom)
-    for n in rows:
-        t.add_row(
-            s(n["id_nasabah"]), s(n["username"]), s(n["nama_lengkap"]), s(n["nik"]),
-            s(n["no_hp"]), s(n["alamat"]), status_teks(n["status"]), s(n["tanggal_daftar"]),
-        )
-    return t
-
-
-@aman
-def input_data_nasabah(user):
-    console.print(Panel.fit("[bold]Input Data Nasabah[/]", border_style="red"))
-    data = {
-        "nama_lengkap": Prompt.ask("Nama lengkap").strip(),
-        "nik": Prompt.ask("NIK (16 digit)").strip(),
-        "alamat": Prompt.ask("Alamat").strip(),
-        "no_hp": Prompt.ask("No. HP").strip(),
-        "username": Prompt.ask("Username untuk login nasabah").strip(),
-    }
-    if not all(data.values()):
-        console.print("[bold red]Semua data wajib diisi.[/]")
-        return
-    if not (data["nik"].isdigit() and len(data["nik"]) == 16):
-        console.print("[bold red]NIK harus 16 digit angka.[/]")
-        return
-    password = input_password_baru("Password awal nasabah")
-    if password is None:
-        return
-
-    id_nasabah = cs_db.tambah_nasabah(
-        data["username"], hash_password(password), data["nama_lengkap"],
-        data["nik"], data["no_hp"], data["alamat"],
-    )
-    catat(user, f"Menambah nasabah {data['nama_lengkap']} (ID {id_nasabah})")
-    console.print(f"[bold green]Nasabah berhasil disimpan.[/] ID nasabah: {id_nasabah}")
-
-
-@aman
-def tampilkan_data_nasabah():
-    rows = cs_db.daftar_nasabah()
-    if not rows:
-        console.print("[yellow]Belum ada data nasabah.[/]")
-        return
-    console.print(tabel_nasabah(rows))
-
-
-@aman
-def update_data_nasabah(user):
-    nik = Prompt.ask("NIK nasabah yang akan diupdate").strip()
-    if not nik:
-        console.print("[bold red]NIK wajib diisi.[/]")
-        return
-    n = cari_nasabah_nik(nik)
-    if n is None:
-        console.print("[bold red]Nasabah dengan NIK tersebut tidak ditemukan.[/]")
-        return
-
-    console.print("[dim]Tekan Enter untuk mempertahankan nilai lama.[/]")
-    nama = Prompt.ask("Nama lengkap", default=str(n["nama_lengkap"])).strip()
-    no_hp = Prompt.ask("No. HP", default=str(n["no_hp"])).strip()
-    alamat = Prompt.ask("Alamat", default=str(n["alamat"])).strip()
-    if not (nama and no_hp and alamat):
-        console.print("[bold red]Data tidak boleh kosong.[/]")
-        return
-
-    cs_db.ubah_nasabah(n["id_nasabah"], nama, no_hp, alamat)
-    catat(user, f"Mengubah data nasabah ID {n['id_nasabah']}")
-    console.print("[bold green]Data nasabah berhasil diperbarui.[/]")
-
-
-@aman
-def nonaktifkan_nasabah(user):
-    nik = Prompt.ask("NIK nasabah yang akan dinonaktifkan").strip()
-    if not nik:
-        console.print("[bold red]NIK wajib diisi.[/]")
-        return
-    n = cari_nasabah_nik(nik)
-    if n is None:
-        console.print("[bold red]Nasabah dengan NIK tersebut tidak ditemukan.[/]")
-        return
-    if n["status"] == "nonaktif":
-        console.print("[yellow]Nasabah ini sudah nonaktif.[/]")
-        return
-
-    if Confirm.ask(f"Yakin ingin [bold]menonaktifkan[/] {s(n['nama_lengkap'])} (NIK {s(nik)})?"):
-        cs_db.nonaktifkan_nasabah(n["id_nasabah"])
-        catat(user, f"Menonaktifkan nasabah ID {n['id_nasabah']}")
-        console.print("[bold green]Nasabah berhasil dinonaktifkan.[/]")
-    else:
-        console.print("[dim]Dibatalkan.[/]")
-
-
-def menu_kelola_nasabah(user):
-    jalankan_submenu("Kelola Data Nasabah (Admin)", [
-        ("Input Data Nasabah", lambda: input_data_nasabah(user), ""),
-        ("Tampilkan Data Nasabah", tampilkan_data_nasabah, ""),
-        ("Update Data Nasabah", lambda: update_data_nasabah(user), ""),
-        ("Nonaktifkan Nasabah", lambda: nonaktifkan_nasabah(user), ""),
-    ])
-
-
 def menu_fitur_operasional_cs(user):
-    jalankan_submenu("Fitur Operasional CS", [
-        ("Kelola Data Nasabah", lambda: menu_kelola_nasabah(user), ""),
-    ], jeda_setelah=False)
+    opsi = [
+        ("Kelola Data Nasabah", lambda: menu_cs.menu_kelola_nasabah(user), ""),
+        ("Kelola Rekening", lambda: menu_cs.menu_kelola_rekening(user), ""),
+        ("Cek Rekening Nasabah", lambda: (menu_cs.cek_rekening(), jeda()), ""),
+        ("Transfer Atas Nama Nasabah", lambda: (menu_cs.transfer_atas_nama(user), jeda()), ""),
+        ("Laporan Transaksi Harian", lambda: (menu_cs.laporan_harian(), jeda()), ""),
+        ("Tanggapi Pengaduan", lambda: (menu_cs.tanggapi_pengaduan(user), jeda()), ""),
+    ]
+    jalankan_submenu("Fitur Operasional CS", opsi, jeda_setelah=False)
 
 
 # ============================================================
@@ -460,7 +346,7 @@ def lihat_log_aktivitas():
 # MENU UTAMA ADMIN
 # ============================================================
 def halaman_admin(user):
-    """Menu ADMIN. Mengembalikan "logout" ke main.py."""
+    console.rule("[bold red]=== ADMIN ===[/]", style="red")
     opsi = [
         ("Fitur Operasional CS", lambda: menu_fitur_operasional_cs(user), ""),
         ("Kelola Akun CS", lambda: menu_kelola_akun_cs(user), ""),
