@@ -7,7 +7,7 @@ from rich.panel import Panel
 from rich.prompt import Prompt, Confirm
 from rich.table import Table
 
-from database import nasabah_db
+from database import cs_db, nasabah_db
 from database.koneksi import catat_log
 
 console = Console()
@@ -22,25 +22,27 @@ def jeda():
     Prompt.ask("[dim]Tekan Enter untuk kembali ke menu[/]", default="")
 
 
-def belum_terhubung(aksi):
-    """Penanda untuk bagian yang nanti diisi query database."""
-    console.print(f"[yellow]TODO:[/] {aksi} belum terhubung ke database.")
-
-
 def rp(nilai):
     return f"Rp{nilai:,.0f}".replace(",", ".")
 
 
 def catat(user, aktivitas):
-    """Tulis ke log_aktivitas; kegagalan log tidak boleh menggagalkan aksi utama."""
     try:
         catat_log(user["id_user"], aktivitas)
     except Exception as e:
         console.print(f"[dim]Gagal mencatat log: {escape(str(e))}[/]")
 
 
+def status_teks(status):
+    warna = {
+        "aktif": "green", "disetujui": "green",
+        "menunggu": "yellow",
+        "diblokir": "red", "ditolak": "red", "nonaktif": "red",
+    }.get(str(status), "white")
+    return f"[{warna}]{escape(str(status))}[/]"
+
+
 def tampilkan_menu(judul, opsi, warna=WARNA, nol="Kembali", sapaan=""):
-    """Cetak panel menu. `opsi` = list of (label, fungsi, tag_opsional)."""
     baris = []
     for i, (label, _, tag) in enumerate(opsi, start=1):
         tambahan = f" [dim]#{tag}[/]" if tag else ""
@@ -52,9 +54,6 @@ def tampilkan_menu(judul, opsi, warna=WARNA, nol="Kembali", sapaan=""):
 
 
 def jalankan_submenu(judul, opsi, nol="Kembali", sapaan="", jeda_setelah=True):
-    """Loop menu generik. Berhenti saat pengguna memilih 0.
-
-    jeda_setelah=False dipakai bila isi opsi sendiri adalah menu lain."""
     pilihan_valid = [str(i) for i in range(len(opsi) + 1)]
     while True:
         tampilkan_menu(judul, opsi, nol=nol, sapaan=sapaan)
@@ -69,7 +68,6 @@ def jalankan_submenu(judul, opsi, nol="Kembali", sapaan="", jeda_setelah=True):
 
 
 def input_nominal(label):
-    """Minta nominal angka > 0. Mengembalikan int atau None bila tidak valid."""
     teks = Prompt.ask(label).strip().replace(".", "").replace(",", "")
     if not teks.isdigit() or int(teks) <= 0:
         console.print("[bold red]Nominal harus angka lebih dari 0.[/]")
@@ -80,12 +78,20 @@ def input_nominal(label):
 # ============================================================
 # [1] CEK SALDO
 # ============================================================
-def cek_saldo(rekening):
-    belum_terhubung("Ambil saldo dari database")
+def cek_saldo(user, rekening):
+    try:
+        data = nasabah_db.cek_saldo(rekening["no_rekening"], user["id_user"])
+    except mysql.connector.Error as e:
+        console.print(f"[bold red]Kesalahan database:[/] {escape(str(e))}")
+        return
+    if data is None:
+        console.print("[bold red]Rekening tidak ditemukan atau bukan milik Anda.[/]")
+        return
     console.print(Panel(
-        f"No. rekening : {escape(rekening['no_rekening'])}\n"
-        f"Jenis        : {rekening['jenis'].capitalize()}\n"
-        f"Saldo        : [bold]{'(belum terhubung DB)'}[/]",
+        f"No. rekening : {escape(str(data['no_rekening']))}\n"
+        f"Jenis        : {escape(str(data['jenis']).capitalize())}\n"
+        f"Status       : {status_teks(data['status'])}\n"
+        f"Saldo        : [bold]{rp(data['saldo'])}[/]",
         title="Saldo Anda", border_style=WARNA,
     ))
 
@@ -93,15 +99,7 @@ def cek_saldo(rekening):
 # ============================================================
 # [2] TRANSFER DANA
 # ============================================================
-def proses_transfer(rekening, tujuan, nominal):
-    """TODO: panggil fungsi transfer di database di sini.
-
-    Bila gagal (saldo kurang, rekening diblokir, dsb.) raise ValueError dengan
-    pesan yang akan ditampilkan ke nasabah."""
-    raise NotImplementedError
-
-
-def tampilkan_hasil_transfer(rekening, tujuan, nama_tujuan, nominal):
+def tampilkan_hasil_transfer(rekening, tujuan, nama_tujuan, nominal, sisa_saldo=None):
     tabel = Table(show_header=False, box=None)
     tabel.add_column(style="dim")
     tabel.add_column()
@@ -109,11 +107,20 @@ def tampilkan_hasil_transfer(rekening, tujuan, nama_tujuan, nominal):
     tabel.add_row("Rekening tujuan", escape(tujuan))
     tabel.add_row("Nama penerima", escape(nama_tujuan))
     tabel.add_row("Nominal", f"[bold]{rp(nominal)}[/]")
+    if sisa_saldo is not None:
+        tabel.add_row("Sisa saldo", rp(sisa_saldo))
     tabel.add_row("Waktu", datetime.now().strftime("%d-%m-%Y %H:%M:%S"))
     console.print(Panel(tabel, title="Transfer Berhasil", border_style="green"))
 
 
-def transfer_dana(rekening):
+def cari_rekening_tujuan(no_rek):
+    for r in cs_db.cari_rekening(no_rek):
+        if str(r["no_rekening"]) == no_rek:
+            return r
+    return None
+
+
+def transfer_dana(user, rekening):
     console.print(Panel.fit("[bold]Transfer Dana[/]", border_style=WARNA))
     tujuan = Prompt.ask("Rekening tujuan").strip()
     if not tujuan:
@@ -127,7 +134,18 @@ def transfer_dana(rekening):
     if nominal is None:
         return
 
-    nama_tujuan = "(belum terhubung DB)"
+    try:
+        penerima = cari_rekening_tujuan(tujuan)
+    except mysql.connector.Error as e:
+        console.print(f"[bold red]Kesalahan database:[/] {escape(str(e))}")
+        return
+    if penerima is None:
+        console.print("[bold red]Transfer gagal:[/] rekening tujuan tidak ditemukan.")
+        return
+    if penerima["status"] != "aktif":
+        console.print("[bold red]Transfer gagal:[/] rekening tujuan sedang diblokir.")
+        return
+    nama_tujuan = str(penerima["nama_lengkap"])
 
     tabel = Table(show_header=False, box=None)
     tabel.add_column(style="dim")
@@ -143,26 +161,66 @@ def transfer_dana(rekening):
         return
 
     try:
-        proses_transfer(rekening, tujuan, nominal)
-    except NotImplementedError:
-        belum_terhubung("Proses transfer (gunakan transaksi DB: commit/rollback)")
-        return
+        cs_db.transfer_dana(rekening["no_rekening"], tujuan, nominal)
     except ValueError as e:
         console.print(f"[bold red]Transfer gagal:[/] {escape(str(e))}")
         return
+    except mysql.connector.Error as e:
+        console.print(f"[bold red]Transfer gagal:[/] kesalahan database ({escape(str(e))})")
+        return
 
-    tampilkan_hasil_transfer(rekening, tujuan, nama_tujuan, nominal)
+    catat(user, f"Transfer {rp(nominal)} dari {rekening['no_rekening']} ke {tujuan}")
+
+    sisa_saldo = None
+    try:
+        data = nasabah_db.cek_saldo(rekening["no_rekening"], user["id_user"])
+        if data is not None:
+            sisa_saldo = data["saldo"]
+    except mysql.connector.Error:
+        pass
+
+    tampilkan_hasil_transfer(rekening, tujuan, nama_tujuan, nominal, sisa_saldo)
 
 
 # ============================================================
 # [3] LIHAT MUTASI
 # ============================================================
+BATAS_MUTASI = 50
+
+
 def lihat_mutasi(rekening):
     console.print(Panel.fit(
         f"[bold]Riwayat Transaksi[/] - {escape(rekening['no_rekening'])}",
         border_style=WARNA,
     ))
-    belum_terhubung("Tampilkan mutasi rekening (tabel Rich)")
+    try:
+        rows = cs_db.mutasi_rekening(rekening["no_rekening"])
+    except mysql.connector.Error as e:
+        console.print(f"[bold red]Kesalahan database:[/] {escape(str(e))}")
+        return
+    if not rows:
+        console.print("[yellow]Belum ada mutasi pada rekening ini.[/]")
+        return
+
+    t = Table(header_style=f"bold {WARNA}")
+    t.add_column("Waktu")
+    t.add_column("Jenis")
+    t.add_column("Jumlah", justify="right")
+    t.add_column("Rek. Lawan")
+    t.add_column("Keterangan")
+    for m in rows[:BATAS_MUTASI]:
+        jenis = str(m["jenis"])
+        keluar = "keluar" in jenis or "tarik" in jenis
+        warna, tanda = ("red", "-") if keluar else ("green", "+")
+        t.add_row(
+            escape(str(m["waktu"])), escape(jenis),
+            f"[{warna}]{tanda}{rp(m['jumlah'])}[/]",
+            escape(str(m["rekening_lawan"] or "-")),
+            escape(str(m["keterangan"] or "-")),
+        )
+    console.print(t)
+    if len(rows) > BATAS_MUTASI:
+        console.print(f"[dim]Menampilkan {BATAS_MUTASI} dari {len(rows)} transaksi terbaru.[/]")
 
 
 # ============================================================
@@ -197,10 +255,45 @@ def kirim_pengaduan(user, rekening):
 
 
 # ============================================================
+# [5] STATUS PENGADUAN
+# ============================================================
+def lihat_status_pengaduan(user, rekening):
+    console.print(Panel.fit(
+        f"[bold]Status Pengaduan[/] - {escape(rekening['no_rekening'])}",
+        border_style=WARNA,
+    ))
+    try:
+        semua = nasabah_db.daftar_pengaduan_saya(user["id_user"])
+    except mysql.connector.Error as e:
+        console.print(f"[bold red]Kesalahan database:[/] {escape(str(e))}")
+        return
+
+    rows = [r for r in semua if str(r["no_rekening"]) == rekening["no_rekening"]]
+    if not rows:
+        console.print("[yellow]Belum ada pengaduan untuk rekening ini.[/]")
+        return
+
+    t = Table(header_style=f"bold {WARNA}")
+    for kolom in ("ID", "Diajukan", "Alasan", "Status", "Tanggapan"):
+        t.add_column(kolom)
+    for r in rows:
+        if r["tanggapan"]:
+            tanggapan = escape(str(r["tanggapan"]))
+            oleh = escape(str(r["petugas"] or "-"))
+            tanggapan += f"\n[dim]oleh {oleh}, {escape(str(r['waktu_tanggapan']))}[/]"
+        else:
+            tanggapan = "[dim]-[/]"
+        t.add_row(
+            f"#{r['id_pengaduan']}", escape(str(r["waktu_ajuan"])),
+            escape(str(r["alasan"])), status_teks(r["status"]), tanggapan,
+        )
+    console.print(t)
+
+
+# ============================================================
 # MENU REKENING (setelah memilih Tabungan / Giro)
 # ============================================================
 def ambil_rekening(user, jenis):
-    """Ambil rekening milik nasabah untuk jenis ini (yang aktif didahulukan)."""
     cocok = [
         r for r in nasabah_db.daftar_rekening_saya(user["id_user"])
         if str(r["jenis"]).lower() == jenis
@@ -220,7 +313,7 @@ def menu_rekening(user, jenis):
         console.print(f"[yellow]Anda belum memiliki rekening {jenis}.[/]")
         jeda()
         return
-    rekening = {
+    rekening = {    
         "jenis": jenis,
         "no_rekening": str(data["no_rekening"]),
         "status": str(data["status"]),
@@ -229,10 +322,11 @@ def menu_rekening(user, jenis):
     jalankan_submenu(
         f"Rekening {jenis.capitalize()}",
         [
-            ("Cek Saldo", lambda: cek_saldo(rekening), ""),
-            ("Transfer Dana", lambda: transfer_dana(rekening), ""),
+            ("Cek Saldo", lambda: cek_saldo(user, rekening), ""),
+            ("Transfer Dana", lambda: transfer_dana(user, rekening), ""),
             ("Lihat Mutasi", lambda: lihat_mutasi(rekening), ""),
             ("Pengaduan", lambda: kirim_pengaduan(user, rekening), ""),
+            ("Status Pengaduan", lambda: lihat_status_pengaduan(user, rekening), ""),
         ],
         nol="Keluar",
         sapaan=(
@@ -246,7 +340,6 @@ def menu_rekening(user, jenis):
 # MENU UTAMA NASABAH
 # ============================================================
 def halaman_nasabah(user):
-    """Menu NASABAH. Mengembalikan "logout" ke main.py."""
     jalankan_submenu(
         "Rekening Anda",
         [
