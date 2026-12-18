@@ -16,7 +16,6 @@ from database.koneksi import catat_log
 
 console = Console()
 
-# Sesuaikan dengan isi ENUM kolom `jenis` di tabel rekening Anda.
 JENIS_REKENING = ["tabungan", "giro"]
 
 
@@ -24,7 +23,6 @@ JENIS_REKENING = ["tabungan", "giro"]
 # HELPER UMUM
 # ============================================================
 def s(nilai):
-    """Ubah nilai apa pun jadi teks aman untuk markup Rich."""
     return escape("" if nilai is None else str(nilai))
 
 
@@ -33,7 +31,6 @@ def rp(nilai):
 
 
 def aman(fungsi):
-    """Tangkap error database/validasi supaya program tidak keluar sendiri."""
     @functools.wraps(fungsi)
     def bungkus(*args, **kwargs):
         try:
@@ -50,7 +47,6 @@ def aman(fungsi):
 
 
 def catat(user, aktivitas):
-    """Tulis ke log_aktivitas; kegagalan log tidak boleh menggagalkan transaksi."""
     try:
         catat_log(user["id_user"], aktivitas)
     except Exception as e:
@@ -65,7 +61,6 @@ def jeda():
 
 
 def tampilkan_menu(judul, opsi, warna="green", nol="Kembali", sapaan=""):
-    """Cetak panel menu. `opsi` = list of (label, fungsi, tag_opsional)."""
     baris = []
     for i, (label, _, tag) in enumerate(opsi, start=1):
         tambahan = f" [dim]#{tag}[/]" if tag else ""
@@ -77,7 +72,6 @@ def tampilkan_menu(judul, opsi, warna="green", nol="Kembali", sapaan=""):
 
 
 def jalankan_submenu(judul, opsi):
-    """Loop submenu generik. Berhenti saat pengguna memilih 0 (Kembali)."""
     pilihan_valid = [str(i) for i in range(len(opsi) + 1)]
     while True:
         tampilkan_menu(judul, opsi)
@@ -91,7 +85,6 @@ def jalankan_submenu(judul, opsi):
 
 
 def input_nominal(label):
-    """Minta nominal angka > 0. Mengembalikan int atau None bila tidak valid."""
     teks = Prompt.ask(label).strip().replace(".", "").replace(",", "")
     if not teks.isdigit() or int(teks) <= 0:
         console.print("[bold red]Nominal harus angka lebih dari 0.[/]")
@@ -100,7 +93,6 @@ def input_nominal(label):
 
 
 def cari_nasabah_nik(nik):
-    """Cari satu nasabah dari daftar_nasabah() berdasarkan NIK."""
     for n in cs_db.daftar_nasabah():
         if str(n["nik"]) == nik:
             return n
@@ -133,7 +125,6 @@ def tabel_rekening(rows):
 
 
 def ambil_rekening(no_rek):
-    """Ambil satu rekening berdasarkan nomor rekening persis (bukan NIK)."""
     for r in cs_db.cari_rekening(no_rek):
         if str(r["no_rekening"]) == no_rek:
             return r
@@ -468,8 +459,7 @@ def tanggapi_pengaduan(user):
 # MENU UTAMA CS
 # ============================================================
 def halaman_cs(user):
-    console.rule("[bold cyan]=== CUSTOMER SERVICE ===[/]")
-    """Menu. Mengembalikan "logout" ke main.py."""
+    console.rule("[bold green]=== CUSTOMER SERVICE ===[/]")
     opsi = [
         ("Kelola Data Nasabah", lambda: menu_kelola_nasabah(user), ""),
         ("Kelola Rekening", lambda: menu_kelola_rekening(user), ""),
