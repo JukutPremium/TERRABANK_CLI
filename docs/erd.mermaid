@@ -2,58 +2,67 @@ erDiagram
     users ||--o| nasabah : "punya profil"
     nasabah ||--o{ rekening : "memiliki"
     rekening ||--o{ transaksi : "mencatat"
-    nasabah ||--o{ pengaduan : "mengirim"
-    users ||--o{ transaksi : "melayani (id_petugas)"
-    users ||--o{ pengaduan : "menanggapi (id_cs)"
+    users |o--o{ transaksi : "petugas"
+    nasabah ||--o{ pengaduan : "mengajukan"
+    rekening ||--o{ pengaduan : "diadukan"
+    users |o--o{ pengaduan : "menanggapi"
     users ||--o{ log_aktivitas : "melakukan"
 
     users {
         INT id_user PK
-        VARCHAR_50 username UK
-        VARCHAR_255 password_hash
-        VARCHAR_100 nama_lengkap
-        ENUM role "nasabah|teller|cs|admin"
-        ENUM status "aktif|nonaktif"
+        VARCHAR(50) username UK
+        VARCHAR(255) password_hash
+        VARCHAR(100) nama_lengkap
+        ENUM role "nasabah, cs, admin"
+        ENUM status "aktif, nonaktif"
     }
+
     nasabah {
         INT id_nasabah PK
-        INT id_user FK,UK
-        CHAR_16 nik UK "CHECK 16 digit angka"
-        VARCHAR_20 no_hp
-        VARCHAR_255 alamat
+        INT id_user FK, UK
+        CHAR(16) nik UK
+        VARCHAR(20) no_hp
+        VARCHAR(255) alamat
         DATE tanggal_daftar
     }
+
     rekening {
-        CHAR_10 no_rekening PK
+        CHAR(10) no_rekening PK
         INT id_nasabah FK
-        ENUM jenis "tabungan|giro"
-        BIGINT saldo "CHECK >= 0"
-        ENUM status "aktif|diblokir"
+        ENUM jenis "tabungan, giro"
+        BIGINT saldo
+        ENUM status "aktif, diblokir"
         DATE tanggal_buka
+        VARCHAR(10) jenis_aktif "generated, UK dengan id_nasabah"
     }
+
     transaksi {
         INT id_transaksi PK
-        CHAR_10 no_rekening FK
-        ENUM jenis "setor|tarik|transfer_keluar|transfer_masuk"
-        BIGINT jumlah "CHECK > 0"
-        CHAR_10 rekening_lawan "NULL, bukan FK"
-        INT id_petugas FK "NULL"
-        VARCHAR_255 keterangan "NULL"
+        CHAR(10) no_rekening FK
+        ENUM jenis "saldo_awal, transfer_keluar, transfer_masuk"
+        BIGINT jumlah
+        CHAR(10) rekening_lawan "nullable, tanpa FK"
+        INT id_petugas FK "nullable"
+        VARCHAR(255) keterangan "nullable"
         DATETIME waktu
     }
+
     pengaduan {
         INT id_pengaduan PK
         INT id_nasabah FK
-        INT id_cs FK "NULL"
-        VARCHAR_150 judul
-        TEXT isi
-        TEXT tanggapan "NULL"
-        ENUM status "baru|diproses|selesai"
-        DATE tanggal
+        CHAR(10) no_rekening FK
+        VARCHAR(500) alasan
+        ENUM status "menunggu, disetujui, ditolak"
+        INT id_petugas FK "nullable"
+        VARCHAR(500) tanggapan "nullable"
+        DATETIME waktu_ajuan
+        DATETIME waktu_tanggapan "nullable"
+        CHAR(10) rekening_menunggu UK "generated"
     }
+
     log_aktivitas {
         INT id_log PK
         INT id_user FK
-        VARCHAR_255 aktivitas
+        VARCHAR(255) aktivitas
         DATETIME waktu
     }
