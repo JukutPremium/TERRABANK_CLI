@@ -338,12 +338,12 @@ Semua query memakai parameter `%s`, sehingga input berisi karakter SQL tidak dap
  
 ## D. Pembagian Tugas Anggota
  
-| Anggota | Nama | Posisi | Fokus | Output utama |
+| Anggota (NIM) | Nama | Posisi | Fokus | Output utama |
 | --- | --- | --- | --- | --- |
-| 1 | *(isi nama)* | Project Leader & Database Designer | Manajemen proyek, desain database, flowchart | `schema.sql`, `erd.mermaid`, flowchart |
-| 2 | *(isi nama)* | Database Programmer | Data sampel, query laporan, koneksi, autentikasi | `seed.sql`, `laporan.sql`, `koneksi.py`, `keamanan.py`, `auth_db.py` |
-| 3 | *(isi nama)* | Python Developer | Alur utama aplikasi dan seluruh menu role | `main.py`, `menu_*.py`, `*_db.py` |
-| 4 | *(isi nama)* | Documentation & QA Tester | Dokumentasi, pengujian, pencatatan bug | `README.md`, test case, laporan bug, screenshot |
+| 1 | *I GEDE SHAKA PRATAMA (2601010001)* Database Designer | Manajemen proyek, desain database, flowchart | `schema.sql`, `erd.mermaid`, flowchart |
+| 2 | *I MADE SAMUEL ULUNG PRASTYA (2601010006)* | Database Programmer | Data sampel, query laporan, koneksi, autentikasi | `seed.sql`, `laporan.sql`, `koneksi.py`, `keamanan.py`, `auth_db.py` |
+| 3 | *I GUSTI NGURAH AGUNG PRADIVTA ABY PARAMARTHA (2601010005)* | Python Developer | Alur utama aplikasi dan seluruh menu role | `main.py`, `menu_*.py`, `*_db.py` |
+| 4 | *PUTU SIWI NOVIANTI (2601010011)* | Documentation & QA Tester | Dokumentasi, pengujian, pencatatan bug | `README.md`, test case, laporan bug, screenshot |
  
 Pembagian ini disepakati bersama. Anggota 3 mengambil bagian kode aplikasi atas permintaannya sendiri.
  
